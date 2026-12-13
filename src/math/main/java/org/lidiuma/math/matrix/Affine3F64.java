@@ -49,6 +49,15 @@ public value record Affine3F64(
         );
     }
 
+    @AliasExclude
+    public Affine3F64(Matrix3F64 matrix, Vec3F64 translation) {
+        this(
+                matrix.m00(), matrix.m01(), matrix.m02(), translation.x(),
+                matrix.m10(), matrix.m11(), matrix.m12(), translation.y(),
+                matrix.m20(), matrix.m21(), matrix.m22(), translation.z()
+        );
+    }
+
     @Override
     public Double m30() {
         return 0d;

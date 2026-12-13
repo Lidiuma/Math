@@ -3,13 +3,13 @@
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
- * You may obtain a copy new Affine3F32 the License at
+ * You may obtain a copy of the License at
  *
  *     http://www.apache.org/licenses/LICENSE-2.0
  *
  * Unless required by applicable law or agreed to in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS new Affine3F32 ANY KIND, either express or implied.
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
@@ -46,6 +46,15 @@ public value record Affine3F32(
                 affine3.m00(), affine3.m01(), affine3.m02(), affine3.m03(),
                 affine3.m10(), affine3.m11(), affine3.m12(), affine3.m13(),
                 affine3.m20(), affine3.m21(), affine3.m22(), affine3.m23()
+        );
+    }
+
+    @AliasExclude
+    public Affine3F32(Matrix3F32 matrix, Vec3F32 translation) {
+        this(
+                matrix.m00(), matrix.m01(), matrix.m02(), translation.x(),
+                matrix.m10(), matrix.m11(), matrix.m12(), translation.y(),
+                matrix.m20(), matrix.m21(), matrix.m22(), translation.z()
         );
     }
 

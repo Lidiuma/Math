@@ -46,6 +46,15 @@ public value record Matrix3F64(
         );
     }
 
+    @AliasExclude
+    public Matrix3F64(Affine3F64 affine) {
+        this(
+                affine.m00(), affine.m01(), affine.m02(),
+                affine.m10(), affine.m11(), affine.m12(),
+                affine.m20(), affine.m21(), affine.m22()
+        );
+    }
+
     public static final value class Ops implements Matrix3Ops<Matrix3F64, Vec3F64, Double> {
 
         private Ops() {}
