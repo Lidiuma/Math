@@ -18,6 +18,7 @@ package org.lidiuma.math_benchmark;
 
 import org.jspecify.annotations.NullMarked;
 import org.lidiuma.math.matrix.Affine3F32;
+import org.lidiuma.math.matrix.Matrix3F32;
 import org.lidiuma.math.vector.Vec3F32;
 import org.openjdk.jmh.Main;
 import org.openjdk.jmh.infra.Blackhole;
@@ -47,6 +48,21 @@ public final class BenchmarkMain {
         hole.consume(affine.m21());
         hole.consume(affine.m22());
         hole.consume(affine.m23());
+    }
+
+    public static void consume(Blackhole hole, Matrix3F32 matrix) {
+
+        hole.consume(matrix.m00());
+        hole.consume(matrix.m01());
+        hole.consume(matrix.m02());
+
+        hole.consume(matrix.m10());
+        hole.consume(matrix.m11());
+        hole.consume(matrix.m12());
+
+        hole.consume(matrix.m20());
+        hole.consume(matrix.m21());
+        hole.consume(matrix.m22());
     }
 
     public static void consume(Blackhole hole, Vec3F32 vec) {
