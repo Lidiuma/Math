@@ -17,16 +17,17 @@
 package org.lidiuma.math_benchmark.lidiuma_math.matrix;
 
 import org.lidiuma.math.matrix.Affine3F32;
+import org.lidiuma.math.matrix.Matrices;
 import org.lidiuma.math.rotation.QuaternionF32;
 import org.lidiuma.math.vector.Vec3F32;
 import java.util.random.RandomGenerator;
-import static org.lidiuma.math.matrix.Matrices.*;
+import static org.lidiuma.math.matrix.Matrices.fromTRS;
+import static org.lidiuma.math.matrix.Matrices.inverse;
 import static org.lidiuma.math.rotation.Rotations.nlerp;
 import static org.lidiuma.math.rotation.Rotations.normalize;
 import static org.lidiuma.math.vector.Vectors.*;
-import static org.lidiuma.math.vector.Vectors.multiply;
 
-public class BoneAnimation {
+public value class BoneAnimation {
 	int size;
 	Vec3F32[] translationStart;
 	QuaternionF32[] rotationStart;
@@ -75,7 +76,7 @@ public class BoneAnimation {
 			Vec3F32 translation = lerp(translationStart[i], translationEnd[i], t);
 			QuaternionF32 rotation = nlerp(rotationStart[i], rotationEnd[i], t);
 			Vec3F32 scale = lerp(scaleStart[i], scaleEnd[i], t);
-			results[i] = fromTRSMultiply(translation, rotation, scale, inverseMatrices[i]);
+			results[i] = Matrices.multiply(fromTRS(translation, rotation, scale), inverseMatrices[i]); // TODO use fast matrix3 * matrix3 + translation version
 		}
 		return results;
 	}

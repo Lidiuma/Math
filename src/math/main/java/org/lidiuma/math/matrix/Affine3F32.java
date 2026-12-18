@@ -30,10 +30,8 @@ import static org.lidiuma.math.internal.AnnotationConst.*;
 
 @FactoryAlias(methodName = AFFINE3_FACTORY, outputClass = MATRIX_OUT)
 public value record Affine3F32(
-        // I'm not using an array because it's an identity object, and this reads and feels better to work with.
-        @Override Float m00, @Override Float m01, @Override Float m02, @Override Float m03,
-        @Override Float m10, @Override Float m11, @Override Float m12, @Override Float m13,
-        @Override Float m20, @Override Float m21, @Override Float m22, @Override Float m23
+        Matrix3F32 matrix3,
+        Vec3F32 translation
 ) implements Affine3<Float> {
 
     @FieldAlias(outputClass = MATRIX_OUT)
@@ -50,12 +48,74 @@ public value record Affine3F32(
     }
 
     @AliasExclude
-    public Affine3F32(Matrix3F32 matrix, Vec3F32 translation) {
-        this(
-                matrix.m00(), matrix.m01(), matrix.m02(), translation.x(),
-                matrix.m10(), matrix.m11(), matrix.m12(), translation.y(),
-                matrix.m20(), matrix.m21(), matrix.m22(), translation.z()
-        );
+    public Affine3F32(float m00, float m01, float m02, float m03,
+                      float m10, float m11, float m12, float m13,
+                      float m20, float m21, float m22, float m23) {
+        this(new Matrix3F32(
+                m00, m01, m02,
+                m10, m11, m12,
+                m20, m21, m22
+        ), new Vec3F32(m03, m13, m23));
+    }
+
+    @Override
+    public Float m00() {
+        return matrix3.m00();
+    }
+
+    @Override
+    public Float m01() {
+        return matrix3.m01();
+    }
+
+    @Override
+    public Float m02() {
+        return matrix3.m02();
+    }
+
+    @Override
+    public Float m03() {
+        return translation.x();
+    }
+
+    @Override
+    public Float m10() {
+        return matrix3.m10();
+    }
+
+    @Override
+    public Float m11() {
+        return matrix3.m11();
+    }
+
+    @Override
+    public Float m12() {
+        return matrix3.m12();
+    }
+
+    @Override
+    public Float m13() {
+        return translation.y();
+    }
+
+    @Override
+    public Float m20() {
+        return matrix3.m20();
+    }
+
+    @Override
+    public Float m21() {
+        return matrix3.m21();
+    }
+
+    @Override
+    public Float m22() {
+        return matrix3.m22();
+    }
+
+    @Override
+    public Float m23() {
+        return translation.z();
     }
 
     @Override
@@ -84,40 +144,16 @@ public value record Affine3F32(
 
         /// Creates a transformation matrix from translation, rotation, and scale.
         public Affine3F32 fromTRS(Vec3F32 translation, Affine3F32 rotation, Vec3F32 scale) {
-            return new Affine3F32(
-                    rotation.m00() * scale.x(), rotation.m01() * scale.y(), rotation.m02() * scale.z(), translation.x(),
-                    rotation.m10() * scale.x(), rotation.m11() * scale.y(), rotation.m12() * scale.z(), translation.y(),
-                    rotation.m20() * scale.x(), rotation.m21() * scale.y(), rotation.m22() * scale.z(), translation.z()
-            );
+            return new Affine3F32(new Matrix3F32(
+                    rotation.matrix3.m00() * scale.x(), rotation.matrix3.m01() * scale.y(), rotation.matrix3.m02() * scale.z(),
+                    rotation.matrix3.m10() * scale.x(), rotation.matrix3.m11() * scale.y(), rotation.matrix3.m12() * scale.z(),
+                    rotation.matrix3.m20() * scale.x(), rotation.matrix3.m21() * scale.y(), rotation.matrix3.m22() * scale.z()
+            ), translation);
         }
 
         /// Creates a transformation matrix from translation, rotation, and scale.
         public Affine3F32 fromTRS(Vec3F32 translation, QuaternionF32 rotation, Vec3F32 scale) {
             return fromTRS(translation, fromRotation(rotation), scale);
-        }
-
-        public Affine3F32 fromTRSMultiply(Vec3F32 translation, Affine3F32 rotation, Vec3F32 scale, Affine3F32 affine) {
-            final var op1 = fromTRS(translation, rotation, scale);
-            final var v1 = rowMul(op1.m00(), op1.m01(), op1.m02(), affine);
-            final var v2 = rowMul(op1.m10(), op1.m11(), op1.m12(), affine);
-            final var v3 = rowMul(op1.m20(), op1.m21(), op1.m22(), affine);
-            return of(
-                    v1.x(), v1.y(), v1.z(), op1.m03(),
-                    v2.x(), v2.y(), v2.z(), op1.m13(),
-                    v3.x(), v3.y(), v3.z(), op1.m23()
-            );
-        }
-
-        public Affine3F32 fromTRSMultiply(Vec3F32 translation, QuaternionF32 rotation, Vec3F32 scale, Affine3F32 affine) {
-            return fromTRSMultiply(translation, fromRotation(rotation), scale, affine);
-        }
-
-        private static Vec3F32 rowMul(float x, float y, float z, Affine3F32 op2) {
-            return new Vec3F32(
-                    fma(x, op2.m00(), fma(y, op2.m10(), z * op2.m20())),
-                    fma(x, op2.m01(), fma(y, op2.m11(), z * op2.m21())),
-                    fma(x, op2.m02(), fma(y, op2.m12(), z * op2.m22()))
-            );
         }
 
         @Override
@@ -126,11 +162,11 @@ public value record Affine3F32(
             final float wx = quaternion.w() * xs, wy = quaternion.w() * ys, wz = quaternion.w() * zs;
             final float xx = quaternion.x() * xs, xy = quaternion.x() * ys, xz = quaternion.x() * zs;
             final float yy = quaternion.y() * ys, yz = quaternion.y() * zs, zz = quaternion.z() * zs;
-            return new Affine3F32(
-                    1f - (yy + zz), xy - wz       , xz + wy       , 0f,
-                    xy + wz       , 1f - (xx + zz), yz - wx       , 0f,
-                    xz - wy       , yz + wx       , 1f - (xx + yy), 0f
-            );
+            return new Affine3F32(new Matrix3F32(
+                    1f - (yy + zz), xy - wz       , xz + wy       ,
+                    xy + wz       , 1f - (xx + zz), yz - wx       ,
+                    xz - wy       , yz + wx       , 1f - (xx + yy)
+            ), Vec3F32.OPS.zero());
         }
 
         @Override
@@ -138,41 +174,29 @@ public value record Affine3F32(
         public Affine3F32 of(Float m00, Float m01, Float m02, Float m03,
                              Float m10, Float m11, Float m12, Float m13,
                              Float m20, Float m21, Float m22, Float m23) {
-            return new Affine3F32(
-                    m00, m01, m02, m03,
-                    m10, m11, m12, m13,
-                    m20, m21, m22, m23
-            );
+            return new Affine3F32(new Matrix3F32(
+                    m00, m01, m02,
+                    m10, m11, m12,
+                    m20, m21, m22
+            ), new Vec3F32(m03, m13, m23));
         }
 
         @Override
         @NamedAlias(methodName = ZERO_FACTORY + UPPER_AFFINE3_FACTORY + F32)
         public Affine3F32 zero() {
-            return new Affine3F32(
-                    0f, 0f, 0f, 0f,
-                    0f, 0f, 0f, 0f,
-                    0f, 0f, 0f, 0f
-            );
+            return new Affine3F32(Matrix3F32.OPS.zero(), Vec3F32.OPS.zero());
         }
 
         @Override
         @NamedAlias(methodName = ONE_FACTORY + UPPER_AFFINE3_FACTORY + F32)
         public Affine3F32 one() {
-            return new Affine3F32(
-                    1f, 1f, 1f, 1f,
-                    1f, 1f, 1f, 1f,
-                    1f, 1f, 1f, 1f
-            );
+            return new Affine3F32(Matrix3F32.OPS.one(), Vec3F32.OPS.one());
         }
 
         @Override
         @NamedAlias(methodName = IDENTITY_FACTORY + UPPER_AFFINE3_FACTORY + F32)
         public Affine3F32 identity() {
-            return new Affine3F32(
-                    1f, 0f, 0f, 0f,
-                    0f, 1f, 0f, 0f,
-                    0f, 0f, 1f, 0f
-            );
+            return new Affine3F32(Matrix3F32.OPS.identity(), Vec3F32.OPS.zero());
         }
 
         @Override
@@ -192,186 +216,100 @@ public value record Affine3F32(
 
         @Override
         public Affine3F32 fromTranslation(Vec3F32 translation) {
-            return new Affine3F32(
-                    1f, 0f, 0f, translation.x(),
-                    0f, 1f, 0f, translation.y(),
-                    0f, 0f, 1f, translation.z());
+            return new Affine3F32(Matrix3F32.OPS.identity(), translation);
         }
 
         @Override
         public Affine3F32 fromScale(Vec3F32 scale) {
-            return new Affine3F32(
-                    scale.x(), 0f, 0f, 0f,
-                    0f, scale.y(), 0f, 0f,
-                    0f, 0f, scale.z(), 0f
-            );
+            return new Affine3F32(new Matrix3F32(
+                    scale.x(), 0f, 0f,
+                    0f, scale.y(), 0f,
+                    0f, 0f, scale.z()
+            ), Vec3F32.OPS.zero());
         }
 
         @Override
         public Affine3F32 transpose(Affine3F32 affine) {
-            return new Affine3F32(
-                    affine.m00(), affine.m10(), affine.m20(), affine.m03(),
-                    affine.m01(), affine.m11(), affine.m21(), affine.m13(),
-                    affine.m02(), affine.m12(), affine.m22(), affine.m23()
-            );
+            return new Affine3F32(Matrix3F32.OPS.transpose(affine.matrix3), affine.translation);
         }
 
         @Override
-        public Float determinant(Affine3F32 matrix) {
-            return  fma(matrix.m00(), fma(matrix.m11(), matrix.m22(), -matrix.m12() * matrix.m21()),
-                   fma(-matrix.m01(), fma(matrix.m10(), matrix.m22(), -matrix.m12() * matrix.m20()),
-                       (matrix.m02()* fma(matrix.m10(), matrix.m21(), -matrix.m11() * matrix.m20()))));
+        public Float determinant(Affine3F32 affine) {
+            return Matrix3F32.OPS.determinant(affine.matrix3);
         }
 
         @Override
-        public Affine3F32 inverse(Affine3F32 matrix) throws ArithmeticException {
-
-            final float det = determinant(matrix);
-            if (det == 0f) throw new ArithmeticException("The matrix cannot be inverted since singular.");
-
-            final float inv = 1f / det;
-            final float m00 = fma(matrix.m11(), matrix.m22(), -matrix.m12() * matrix.m21()) * inv;
-            final float m01 = fma(matrix.m02(), matrix.m21(), -matrix.m01() * matrix.m22()) * inv;
-            final float m02 = fma(matrix.m01(), matrix.m12(), -matrix.m02() * matrix.m11()) * inv;
-
-            final float m10 = fma(matrix.m12(), matrix.m20(), -matrix.m10() * matrix.m22()) * inv;
-            final float m11 = fma(matrix.m00(), matrix.m22(), -matrix.m02() * matrix.m20()) * inv;
-            final float m12 = fma(matrix.m02(), matrix.m10(), -matrix.m00() * matrix.m12()) * inv;
-
-            final float m20 = fma(matrix.m10(), matrix.m21(), -matrix.m11() * matrix.m20()) * inv;
-            final float m21 = fma(matrix.m01(), matrix.m20(), -matrix.m00() * matrix.m21()) * inv;
-            final float m22 = fma(matrix.m00(), matrix.m11(), -matrix.m01() * matrix.m10()) * inv;
-
-            return new Affine3F32(
-                    m00, m01, m02, -fma(m00, matrix.m03(), fma(m01, matrix.m13(), m02 * matrix.m23())),
-                    m10, m11, m12, -fma(m10, matrix.m03(), fma(m11, matrix.m13(), m12 * matrix.m23())),
-                    m20, m21, m22, -fma(m20, matrix.m03(), fma(m21, matrix.m13(), m22 * matrix.m23()))
-            );
+        public Affine3F32 inverse(Affine3F32 affine) throws ArithmeticException {
+            final var mat3 = Matrix3F32.OPS.inverse(affine.matrix3);
+            return new Affine3F32(mat3, Vec3F32.OPS.negated(Matrix3F32.OPS.multiply(mat3, affine.translation)));
         }
 
         @Override
-        public Vec3F32 multiply(Affine3F32 matrix, Vec3F32 vector) {
+        public Vec3F32 multiply(Affine3F32 affine, Vec3F32 vector) {
+            // Same as mat3 * vec3 + translation, but doing it this way I also get slightly more numerical precision.
             return new Vec3F32(
-                    fma(matrix.m00(), vector.x(), fma(matrix.m01(), vector.y(), fma(matrix.m02(), vector.z(), matrix.m03()))),
-                    fma(matrix.m10(), vector.x(), fma(matrix.m11(), vector.y(), fma(matrix.m12(), vector.z(), matrix.m13()))),
-                    fma(matrix.m20(), vector.x(), fma(matrix.m21(), vector.y(), fma(matrix.m22(), vector.z(), matrix.m23())))
+                    fma(affine.matrix3.m00(), vector.x(), fma(affine.matrix3.m01(), vector.y(), fma(affine.matrix3.m02(), vector.z(), affine.translation.x()))),
+                    fma(affine.matrix3.m10(), vector.x(), fma(affine.matrix3.m11(), vector.y(), fma(affine.matrix3.m12(), vector.z(), affine.translation.y()))),
+                    fma(affine.matrix3.m20(), vector.x(), fma(affine.matrix3.m21(), vector.y(), fma(affine.matrix3.m22(), vector.z(), affine.translation.z())))
             );
         }
 
         @Override
-        public Affine3F32 multiply(Affine3F32 matrix, Float scalar) {
+        public Affine3F32 multiply(Affine3F32 affine, Float scalar) {
             return new Affine3F32(
-                    matrix.m00() * scalar,
-                    matrix.m01() * scalar,
-                    matrix.m02() * scalar,
-                    matrix.m03() * scalar,
-                    matrix.m10() * scalar,
-                    matrix.m11() * scalar,
-                    matrix.m12() * scalar,
-                    matrix.m13() * scalar,
-                    matrix.m20() * scalar,
-                    matrix.m21() * scalar,
-                    matrix.m22() * scalar,
-                    matrix.m23() * scalar
+                    Matrix3F32.OPS.multiply(affine.matrix3, scalar),
+                    Vec3F32.OPS.multiply(affine.translation, scalar)
             );
         }
 
         @Override
         public Affine3F32 add(Affine3F32 op1, Affine3F32 op2) {
             return new Affine3F32(
-                    op1.m00() + op2.m00(),
-                    op1.m01() + op2.m01(),
-                    op1.m02() + op2.m02(),
-                    op1.m03() + op2.m03(),
-                    op1.m10() + op2.m10(),
-                    op1.m11() + op2.m11(),
-                    op1.m12() + op2.m12(),
-                    op1.m13() + op2.m13(),
-                    op1.m20() + op2.m20(),
-                    op1.m21() + op2.m21(),
-                    op1.m22() + op2.m22(),
-                    op1.m23() + op2.m23()
+                    Matrix3F32.OPS.add(op1.matrix3, op2.matrix3),
+                    Vec3F32.OPS.add(op1.translation, op2.translation)
             );
         }
 
         @Override
         public Affine3F32 subtract(Affine3F32 op1, Affine3F32 op2) {
             return new Affine3F32(
-                    op1.m00() - op2.m00(),
-                    op1.m01() - op2.m01(),
-                    op1.m02() - op2.m02(),
-                    op1.m03() - op2.m03(),
-                    op1.m10() - op2.m10(),
-                    op1.m11() - op2.m11(),
-                    op1.m12() - op2.m12(),
-                    op1.m13() - op2.m13(),
-                    op1.m20() - op2.m20(),
-                    op1.m21() - op2.m21(),
-                    op1.m22() - op2.m22(),
-                    op1.m23() - op2.m23()
+                    Matrix3F32.OPS.subtract(op1.matrix3, op2.matrix3),
+                    Vec3F32.OPS.subtract(op1.translation, op2.translation)
             );
         }
 
         @Override
         public Affine3F32 multiply(Affine3F32 op1, Affine3F32 op2) {
-            return of(
-                    fma(op1.m00(), op2.m00(), fma(op1.m01(), op2.m10(), op1.m02() * op2.m20())),
-                    fma(op1.m00(), op2.m01(), fma(op1.m01(), op2.m11(), op1.m02() * op2.m21())),
-                    fma(op1.m00(), op2.m02(), fma(op1.m01(), op2.m12(), op1.m02() * op2.m22())),
-                    fma(op1.m00(), op2.m03(), fma(op1.m01(), op2.m13(), op1.m02() * op2.m23())) + op1.m03(),
-
-                    fma(op1.m10(), op2.m00(), fma(op1.m11(), op2.m10(), op1.m12() * op2.m20())),
-                    fma(op1.m10(), op2.m01(), fma(op1.m11(), op2.m11(), op1.m12() * op2.m21())),
-                    fma(op1.m10(), op2.m02(), fma(op1.m11(), op2.m12(), op1.m12() * op2.m22())),
-                    fma(op1.m10(), op2.m03(), fma(op1.m11(), op2.m13(), op1.m12() * op2.m23())) + op1.m13(),
-
-                    fma(op1.m20(), op2.m00(), fma(op1.m21(), op2.m10(), op1.m22() * op2.m20())),
-                    fma(op1.m20(), op2.m01(), fma(op1.m21(), op2.m11(), op1.m22() * op2.m21())),
-                    fma(op1.m20(), op2.m02(), fma(op1.m21(), op2.m12(), op1.m22() * op2.m22())),
-                    fma(op1.m20(), op2.m03(), fma(op1.m21(), op2.m13(), op1.m22() * op2.m23())) + op1.m23()
+            return new Affine3F32(
+                    Matrix3F32.OPS.multiply(op1.matrix3, op2.matrix3),
+                    multiply(op1, op2.translation)
             );
         }
 
         @Override
         public Affine3F32 remainder(Affine3F32 op1, Affine3F32 op2) {
             return new Affine3F32(
-                    op1.m00() % op2.m00(),
-                    op1.m01() % op2.m01(),
-                    op1.m02() % op2.m02(),
-                    op1.m03() % op2.m03(),
-                    op1.m10() % op2.m10(),
-                    op1.m11() % op2.m11(),
-                    op1.m12() % op2.m12(),
-                    op1.m13() % op2.m13(),
-                    op1.m20() % op2.m20(),
-                    op1.m21() % op2.m21(),
-                    op1.m22() % op2.m22(),
-                    op1.m23() % op2.m23()
+                    Matrix3F32.OPS.remainder(op1.matrix3, op2.matrix3),
+                    Vec3F32.OPS.remainder(op1.translation, op2.translation)
             );
         }
 
         @Override
         public Affine3F32 negated(Affine3F32 operand) {
             return new Affine3F32(
-                    -operand.m00(), -operand.m01(), -operand.m02(), -operand.m03(),
-                    -operand.m10(), -operand.m11(), -operand.m12(), -operand.m13(),
-                    -operand.m20(), -operand.m21(), -operand.m22(), -operand.m23()
+                    Matrix3F32.OPS.negated(operand.matrix3),
+                    Vec3F32.OPS.negated(operand.translation)
             );
         }
 
         @Override
-        public Affine3F32 normalMatrix(Affine3F32 matrix) throws ArithmeticException {
-            final var transposed = transpose(inverse(matrix));
-            return new Affine3F32(
-                    transposed.m00(), transposed.m01(), transposed.m02(), 0f,
-                    transposed.m10(), transposed.m11(), transposed.m12(), 0f,
-                    transposed.m20(), transposed.m21(), transposed.m22(), 0f
-            );
+        public Affine3F32 normalMatrix(Affine3F32 affine) throws ArithmeticException {
+            return new Affine3F32(Matrix3F32.OPS.normalMatrix(affine.matrix3), Vec3F32.OPS.zero());
         }
 
         @Override
-        public boolean isSingular(Affine3F32 matrix) {
-            return determinant(matrix) == 0f;
+        public boolean isSingular(Affine3F32 affine) {
+            return Matrix3F32.OPS.isSingular(affine.matrix3);
         }
 
         @Override
