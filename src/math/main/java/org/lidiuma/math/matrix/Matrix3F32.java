@@ -17,16 +17,15 @@
 package org.lidiuma.math.matrix;
 
 import org.lidiuma.math.api.matrix.Matrix3;
-import org.lidiuma.math.api.traits.matrix.Matrix3Ops;
+import org.lidiuma.math.api.traits.matrix.FloatingMatrix3Ops;
+import org.lidiuma.math.api.traits.vector.VectorOps;
 import org.lidiuma.math.processor.AliasExclude;
-import org.lidiuma.math.processor.FactoryAlias;
 import org.lidiuma.math.processor.FieldAlias;
-import org.lidiuma.math.processor.NamedAlias;
+import org.lidiuma.math.rotation.QuaternionF32;
 import org.lidiuma.math.vector.Vec3F32;
 import static java.lang.Math.fma;
-import static org.lidiuma.math.internal.AnnotationConst.*;
+import static org.lidiuma.math.internal.AnnotationConst.MATRIX_OUT;
 
-@FactoryAlias(methodName = MATRIX3_FACTORY, outputClass = MATRIX_OUT)
 public value record Matrix3F32(
         // I'm not using an array because it's an identity object, and this reads and feels better to work with.
         @Override Float m00, @Override Float m01, @Override Float m02,
@@ -36,9 +35,25 @@ public value record Matrix3F32(
 
     @FieldAlias(outputClass = MATRIX_OUT)
     public static final Ops OPS = new Ops();
+    public static int BYTES = Float.BYTES * 9;
+    public static final Matrix3F32 ZERO = new Matrix3F32(
+            0f, 0f, 0f,
+            0f, 0f, 0f,
+            0f, 0f, 0f
+    );
+    public static final Matrix3F32 ONE = new Matrix3F32(
+            1f, 1f, 1f,
+            1f, 1f, 1f,
+            1f, 1f, 1f
+    );
+    public static final Matrix3F32 IDENTITY = new Matrix3F32(
+            1f, 0f, 0f,
+            0f, 1f, 0f,
+            0f, 0f, 1f
+    );
 
     /// A constructor creating a specialized matrix from a generic matrix.
-    @AliasExclude // This method can be a performance sink if used inappropriately, so I exclude it from the alias.
+    // This method can be a performance sink if used inappropriately.
     public Matrix3F32(Matrix3<Float> matrix3) {
         this(
                 matrix3.m00(), matrix3.m01(), matrix3.m02(),
@@ -47,13 +62,81 @@ public value record Matrix3F32(
         );
     }
 
-    public static final value class Ops implements Matrix3Ops<Matrix3F32, Vec3F32, Float> {
+    public static Matrix3F32 of(QuaternionF32 rotation, Vec3F32 scale) {
+        final float xs = rotation.x() * 2f, ys = rotation.y() * 2f, zs = rotation.z() * 2f;
+        final float wx = rotation.w() * xs, wy = rotation.w() * ys, wz = rotation.w() * zs;
+        final float xx = rotation.x() * xs, xy = rotation.x() * ys, xz = rotation.x() * zs;
+        final float yy = rotation.y() * ys, yz = rotation.y() * zs, zz = rotation.z() * zs;
+        return new Matrix3F32(
+                (1f - (yy + zz)) * scale.x(), (xy - wz       ) * scale.y(), (xz + wy       ) * scale.z(),
+                (xy + wz       ) * scale.x(), (1f - (xx + zz)) * scale.y(), (yz - wx       ) * scale.z(),
+                (xz - wy       ) * scale.x(), (yz + wx       ) * scale.y(), (1f - (xx + yy)) * scale.z()
+        );
+    }
+
+    public static Matrix3F32 fromColumns(Vec3F32 column0, Vec3F32 column1, Vec3F32 column2) {
+        return new Matrix3F32(
+                column0.x(), column1.x(), column2.x(),
+                column0.y(), column1.y(), column2.y(),
+                column0.z(), column1.z(), column2.z()
+        );
+    }
+
+    public static Matrix3F32 fromRotation(QuaternionF32 rotation) {
+        return Matrix3F32.of(rotation, Vec3F32.ONE);
+    }
+
+    public static Matrix3F32 fromScale(Vec3F32 scale) {
+        return new Matrix3F32(
+                scale.x(), 0f, 0f,
+                0f, scale.y(), 0f,
+                0f, 0f, scale.z()
+        );
+    }
+
+    public Vec3F32 column0() {
+        return new Vec3F32(m00, m10, m20);
+    }
+
+    public Vec3F32 column1() {
+        return new Vec3F32(m01, m11, m21);
+    }
+
+    public Vec3F32 column2() {
+        return new Vec3F32(m02, m12, m22);
+    }
+
+    public static final value class Ops implements FloatingMatrix3Ops<Matrix3F32, Vec3F32, QuaternionF32, Float> {
 
         private Ops() {}
 
+        private static Vec3F32 mulCol0(Matrix3F32 op1, float op2M00, float op2M10, float op2M20) {
+            return new Vec3F32(
+                    fma(op1.m00, op2M00, fma(op1.m01, op2M10, op1.m02 * op2M20)),
+                    fma(op1.m10, op2M00, fma(op1.m11, op2M10, op1.m12 * op2M20)),
+                    fma(op1.m20, op2M00, fma(op1.m21, op2M10, op1.m22 * op2M20))
+            );
+        }
+
+        private static Vec3F32 mulCol1(Matrix3F32 op1, float op2M01, float op2M11, float op2M21) {
+            return new Vec3F32(
+                    fma(op1.m00, op2M01, fma(op1.m01, op2M11, op1.m02 * op2M21)),
+                    fma(op1.m10, op2M01, fma(op1.m11, op2M11, op1.m12 * op2M21)),
+                    fma(op1.m20, op2M01, fma(op1.m21, op2M11, op1.m22 * op2M21))
+            );
+        }
+
+        private static Vec3F32 mulCol2(Matrix3F32 op1, float op2M02, float op2M12, float op2M22) {
+            return new Vec3F32(
+                    fma(op1.m00, op2M02, fma(op1.m01, op2M12, op1.m02 * op2M22)),
+                    fma(op1.m10, op2M02, fma(op1.m11, op2M12, op1.m12 * op2M22)),
+                    fma(op1.m20, op2M02, fma(op1.m21, op2M12, op1.m22 * op2M22))
+            );
+        }
+
         @Override
         @AliasExclude
-        public Matrix3F32 of(Float m00, Float m01, Float m02,
+        public Matrix3F32 of(Float m00, Float m01, Float m02, 
                              Float m10, Float m11, Float m12,
                              Float m20, Float m21, Float m22) {
             return new Matrix3F32(
@@ -64,199 +147,100 @@ public value record Matrix3F32(
         }
 
         @Override
-        @NamedAlias(methodName = ZERO_FACTORY + UPPER_MATRIX3_FACTORY + F32)
-        public Matrix3F32 zero() {
-            return new Matrix3F32(
-                    0f, 0f, 0f,
-                    0f, 0f, 0f,
-                    0f, 0f, 0f
-            );
-        }
-
-        @Override
-        @NamedAlias(methodName = ONE_FACTORY + UPPER_MATRIX3_FACTORY + F32)
-        public Matrix3F32 one() {
-            return new Matrix3F32(
-                    1f, 1f, 1f,
-                    1f, 1f, 1f,
-                    1f, 1f, 1f
-            );
-        }
-
-        @Override
-        @NamedAlias(methodName = IDENTITY_FACTORY + UPPER_MATRIX3_FACTORY + F32)
-        public Matrix3F32 identity() {
-            return new Matrix3F32(
-                    1f, 0f, 0f,
-                    0f, 1f, 0f,
-                    0f, 0f, 1f
-            );
+        @AliasExclude
+        public Matrix3F32 of(QuaternionF32 rotation, Vec3F32 scale) {
+            return Matrix3F32.of(rotation, scale);
         }
 
         @Override
         @AliasExclude
-        public Vec3F32.Ops vectorOps() {
-            return Vec3F32.OPS;
+        public Matrix3F32 fromColumns(Vec3F32 column0, Vec3F32 column1, Vec3F32 column2) {
+            return Matrix3F32.fromColumns(column0, column1, column2);
         }
 
         @Override
-        public Matrix3F32 transpose(Matrix3F32 affine) {
+        @AliasExclude
+        public Matrix3F32 fromRotation(QuaternionF32 rotation) {
+            return Matrix3F32.fromRotation(rotation);
+        }
+
+        @Override
+        @AliasExclude
+        public Matrix3F32 fromScale(Vec3F32 scale) {
+            return Matrix3F32.fromScale(scale);
+        }
+
+        @Override
+        @AliasExclude
+        public Matrix3F32 identity() {
+            return IDENTITY;
+        }
+
+        @Override
+        @AliasExclude
+        public Matrix3F32 zero() {
+            return ZERO;
+        }
+
+        @Override
+        @AliasExclude
+        public Matrix3F32 one() {
+            return ONE;
+        }
+
+        @Override
+        public Vec3F32 column0(Matrix3F32 matrix) {
+            return matrix.column0();
+        }
+
+        @Override
+        public Vec3F32 column1(Matrix3F32 matrix) {
+            return matrix.column1();
+        }
+
+        @Override
+        public Vec3F32 column2(Matrix3F32 matrix) {
+            return matrix.column2();
+        }
+
+        @Override
+        public Matrix3F32 transpose(Matrix3F32 matrix) {
             return new Matrix3F32(
-                    affine.m00(), affine.m10(), affine.m20(),
-                    affine.m01(), affine.m11(), affine.m21(),
-                    affine.m02(), affine.m12(), affine.m22()
+                    matrix.m00, matrix.m10, matrix.m20,
+                    matrix.m01, matrix.m11, matrix.m21,
+                    matrix.m02, matrix.m12, matrix.m22
             );
         }
 
         @Override
         public Float determinant(Matrix3F32 matrix) {
-            return fma(matrix.m00(), fma(matrix.m11(), matrix.m22(), -matrix.m12() * matrix.m21()),
-                    fma(-matrix.m01(), fma(matrix.m10(), matrix.m22(), -matrix.m12() * matrix.m20()),
-                            (matrix.m02()* fma(matrix.m10(), matrix.m21(), -matrix.m11() * matrix.m20()))));
+            return fma(matrix.m00, fma(matrix.m11, matrix.m22, -matrix.m12 * matrix.m21),
+                   fma(-matrix.m01, fma(matrix.m10, matrix.m22, -matrix.m12 * matrix.m20),
+                           (matrix.m02 * fma(matrix.m10, matrix.m21, -matrix.m11 * matrix.m20))));
         }
 
         @Override
         public Matrix3F32 inverse(Matrix3F32 matrix) throws ArithmeticException {
-
             final float det = determinant(matrix);
             if (det == 0f) throw new ArithmeticException("The matrix cannot be inverted since singular.");
 
             final float inv = 1f / det;
-            final float m00 = fma(matrix.m11(), matrix.m22(), -matrix.m12() * matrix.m21()) * inv;
-            final float m01 = fma(matrix.m02(), matrix.m21(), -matrix.m01() * matrix.m22()) * inv;
-            final float m02 = fma(matrix.m01(), matrix.m12(), -matrix.m02() * matrix.m11()) * inv;
+            final float m00 = fma(matrix.m11, matrix.m22, -matrix.m12 * matrix.m21) * inv;
+            final float m01 = fma(matrix.m02, matrix.m21, -matrix.m01 * matrix.m22) * inv;
+            final float m02 = fma(matrix.m01, matrix.m12, -matrix.m02 * matrix.m11) * inv;
 
-            final float m10 = fma(matrix.m12(), matrix.m20(), -matrix.m10() * matrix.m22()) * inv;
-            final float m11 = fma(matrix.m00(), matrix.m22(), -matrix.m02() * matrix.m20()) * inv;
-            final float m12 = fma(matrix.m02(), matrix.m10(), -matrix.m00() * matrix.m12()) * inv;
+            final float m10 = fma(matrix.m12, matrix.m20, -matrix.m10 * matrix.m22) * inv;
+            final float m11 = fma(matrix.m00, matrix.m22, -matrix.m02 * matrix.m20) * inv;
+            final float m12 = fma(matrix.m02, matrix.m10, -matrix.m00 * matrix.m12) * inv;
 
-            final float m20 = fma(matrix.m10(), matrix.m21(), -matrix.m11() * matrix.m20()) * inv;
-            final float m21 = fma(matrix.m01(), matrix.m20(), -matrix.m00() * matrix.m21()) * inv;
-            final float m22 = fma(matrix.m00(), matrix.m11(), -matrix.m01() * matrix.m10()) * inv;
+            final float m20 = fma(matrix.m10, matrix.m21, -matrix.m11 * matrix.m20) * inv;
+            final float m21 = fma(matrix.m01, matrix.m20, -matrix.m00 * matrix.m21) * inv;
+            final float m22 = fma(matrix.m00, matrix.m11, -matrix.m01 * matrix.m10) * inv;
 
             return new Matrix3F32(
                     m00, m01, m02,
                     m10, m11, m12,
                     m20, m21, m22
-            );
-        }
-
-        @Override
-        public Vec3F32 multiply(Matrix3F32 matrix, Vec3F32 vector) {
-            return new Vec3F32(
-                    fma(matrix.m00(), vector.x(), fma(matrix.m01(), vector.y(), matrix.m02() * vector.z())),
-                    fma(matrix.m10(), vector.x(), fma(matrix.m11(), vector.y(), matrix.m12() * vector.z())),
-                    fma(matrix.m20(), vector.x(), fma(matrix.m21(), vector.y(), matrix.m22() * vector.z()))
-            );
-        }
-
-        @Override
-        public Matrix3F32 multiply(Matrix3F32 matrix, Float scalar) {
-            return new Matrix3F32(
-                    matrix.m00() * scalar,
-                    matrix.m01() * scalar,
-                    matrix.m02() * scalar,
-                    matrix.m10() * scalar,
-                    matrix.m11() * scalar,
-                    matrix.m12() * scalar,
-                    matrix.m20() * scalar,
-                    matrix.m21() * scalar,
-                    matrix.m22() * scalar
-            );
-        }
-
-        @Override
-        public Matrix3F32 add(Matrix3F32 op1, Matrix3F32 op2) {
-            return new Matrix3F32(
-                    op1.m00() + op2.m00(),
-                    op1.m01() + op2.m01(),
-                    op1.m02() + op2.m02(),
-                    op1.m10() + op2.m10(),
-                    op1.m11() + op2.m11(),
-                    op1.m12() + op2.m12(),
-                    op1.m20() + op2.m20(),
-                    op1.m21() + op2.m21(),
-                    op1.m22() + op2.m22()
-            );
-        }
-
-        @Override
-        public Matrix3F32 subtract(Matrix3F32 op1, Matrix3F32 op2) {
-            return new Matrix3F32(
-                    op1.m00() - op2.m00(),
-                    op1.m01() - op2.m01(),
-                    op1.m02() - op2.m02(),
-                    op1.m10() - op2.m10(),
-                    op1.m11() - op2.m11(),
-                    op1.m12() - op2.m12(),
-                    op1.m20() - op2.m20(),
-                    op1.m21() - op2.m21(),
-                    op1.m22() - op2.m22()
-            );
-        }
-
-        private Matrix3F32 columns(Vec3F32 column0, Vec3F32 column1, Vec3F32 column2) {
-            return new Matrix3F32(
-                    column0.x(), column1.x(), column2.x(),
-                    column0.y(), column1.y(), column2.y(),
-                    column0.z(), column1.z(), column2.z()
-            );
-        }
-
-        private Vec3F32 mulCol0(Matrix3F32 op1, float op2M00, float op2M10, float op2M20) {
-            return new Vec3F32(
-                    fma(op1.m00, op2M00, fma(op1.m01, op2M10, op1.m02 * op2M20)),
-                    fma(op1.m10, op2M00, fma(op1.m11, op2M10, op1.m12 * op2M20)),
-                    fma(op1.m20, op2M00, fma(op1.m21, op2M10, op1.m22 * op2M20))
-            );
-        }
-
-        private Vec3F32 mulCol1(Matrix3F32 op1, float op2M01, float op2M11, float op2M21) {
-            return new Vec3F32(
-                    fma(op1.m00, op2M01, fma(op1.m01, op2M11, op1.m02 * op2M21)),
-                    fma(op1.m10, op2M01, fma(op1.m11, op2M11, op1.m12 * op2M21)),
-                    fma(op1.m20, op2M01, fma(op1.m21, op2M11, op1.m22 * op2M21))
-            );
-        }
-
-        private Vec3F32 mulCol2(Matrix3F32 op1, float op2M02, float op2M12, float op2M22) {
-            return new Vec3F32(
-                    fma(op1.m00, op2M02, fma(op1.m01, op2M12, op1.m02 * op2M22)),
-                    fma(op1.m10, op2M02, fma(op1.m11, op2M12, op1.m12 * op2M22)),
-                    fma(op1.m20, op2M02, fma(op1.m21, op2M12, op1.m22 * op2M22))
-            );
-        }
-
-        @Override
-        public Matrix3F32 multiply(Matrix3F32 op1, Matrix3F32 op2) {
-            return columns(
-                    mulCol0(op1, op2.m00, op2.m10, op2.m20),
-                    mulCol1(op1, op2.m01, op2.m11, op2.m21),
-                    mulCol2(op1, op2.m02, op2.m12, op2.m22)
-            );
-        }
-
-        @Override
-        public Matrix3F32 remainder(Matrix3F32 op1, Matrix3F32 op2) {
-            return new Matrix3F32(
-                    op1.m00() % op2.m00(),
-                    op1.m01() % op2.m01(),
-                    op1.m02() % op2.m02(),
-                    op1.m10() % op2.m10(),
-                    op1.m11() % op2.m11(),
-                    op1.m12() % op2.m12(),
-                    op1.m20() % op2.m20(),
-                    op1.m21() % op2.m21(),
-                    op1.m22() % op2.m22()
-            );
-        }
-
-        @Override
-        public Matrix3F32 negated(Matrix3F32 operand) {
-            return new Matrix3F32(
-                    -operand.m00(), -operand.m01(), -operand.m02(),
-                    -operand.m10(), -operand.m11(), -operand.m12(),
-                    -operand.m20(), -operand.m21(), -operand.m22()
             );
         }
 
@@ -271,8 +255,101 @@ public value record Matrix3F32(
         }
 
         @Override
-        public Matrix3F32 divide(Matrix3F32 op1, Matrix3F32 op2) throws ArithmeticException {
-            return multiply(op1, inverse(op2));
+        public Matrix3F32 add(Matrix3F32 matrix1, Matrix3F32 matrix2) {
+            return new Matrix3F32(
+                    matrix1.m00 + matrix2.m00,
+                    matrix1.m01 + matrix2.m01,
+                    matrix1.m02 + matrix2.m02,
+                    matrix1.m10 + matrix2.m10,
+                    matrix1.m11 + matrix2.m11,
+                    matrix1.m12 + matrix2.m12,
+                    matrix1.m20 + matrix2.m20,
+                    matrix1.m21 + matrix2.m21,
+                    matrix1.m22 + matrix2.m22
+            );
+        }
+
+        @Override
+        public Matrix3F32 subtract(Matrix3F32 matrix1, Matrix3F32 matrix2) {
+            return new Matrix3F32(
+                    matrix1.m00 - matrix2.m00,
+                    matrix1.m01 - matrix2.m01,
+                    matrix1.m02 - matrix2.m02,
+                    matrix1.m10 - matrix2.m10,
+                    matrix1.m11 - matrix2.m11,
+                    matrix1.m12 - matrix2.m12,
+                    matrix1.m20 - matrix2.m20,
+                    matrix1.m21 - matrix2.m21,
+                    matrix1.m22 - matrix2.m22
+            );
+        }
+
+        @Override
+        public Matrix3F32 multiply(Matrix3F32 matrix, Float scalar) {
+            return new Matrix3F32(
+                    matrix.m00 * scalar,
+                    matrix.m01 * scalar,
+                    matrix.m02 * scalar,
+                    matrix.m10 * scalar,
+                    matrix.m11 * scalar,
+                    matrix.m12 * scalar,
+                    matrix.m20 * scalar,
+                    matrix.m21 * scalar,
+                    matrix.m22 * scalar
+            );
+        }
+
+        @Override
+        public Vec3F32 multiply(Matrix3F32 matrix, Vec3F32 vector) {
+            return new Vec3F32(
+                    fma(matrix.m00, vector.x(), fma(matrix.m01, vector.y(), matrix.m02 * vector.z())),
+                    fma(matrix.m10, vector.x(), fma(matrix.m11, vector.y(), matrix.m12 * vector.z())),
+                    fma(matrix.m20, vector.x(), fma(matrix.m21, vector.y(), matrix.m22 * vector.z()))
+            );
+        }
+
+        @Override
+        public Matrix3F32 multiply(Matrix3F32 matrix1, Matrix3F32 matrix2) {
+            return fromColumns(
+                    mulCol0(matrix1, matrix2.m00, matrix2.m10, matrix2.m20),
+                    mulCol1(matrix1, matrix2.m01, matrix2.m11, matrix2.m21),
+                    mulCol2(matrix1, matrix2.m02, matrix2.m12, matrix2.m22)
+            );
+        }
+
+        @Override
+        public Matrix3F32 divide(Matrix3F32 matrix1, Matrix3F32 matrix2) throws ArithmeticException {
+            return multiply(matrix1, inverse(matrix2));
+        }
+
+        @Override
+        public Matrix3F32 remainder(Matrix3F32 matrix1, Matrix3F32 matrix2) {
+            return new Matrix3F32(
+                    matrix1.m00 % matrix2.m00,
+                    matrix1.m01 % matrix2.m01,
+                    matrix1.m02 % matrix2.m02,
+                    matrix1.m10 % matrix2.m10,
+                    matrix1.m11 % matrix2.m11,
+                    matrix1.m12 % matrix2.m12,
+                    matrix1.m20 % matrix2.m20,
+                    matrix1.m21 % matrix2.m21,
+                    matrix1.m22 % matrix2.m22
+            );
+        }
+
+        @Override
+        public Matrix3F32 negated(Matrix3F32 matrix) {
+            return new Matrix3F32(
+                    -matrix.m00, -matrix.m01, -matrix.m02,
+                    -matrix.m10, -matrix.m11, -matrix.m12,
+                    -matrix.m20, -matrix.m21, -matrix.m22
+            );
+        }
+
+        @Override
+        @AliasExclude
+        public VectorOps<Vec3F32, Float> vectorOps() {
+            return Vec3F32.OPS;
         }
     }
 }
