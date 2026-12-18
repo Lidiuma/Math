@@ -17,14 +17,14 @@
 package org.lidiuma.math_benchmark.lidiuma_math.matrix;
 
 import org.lidiuma.math.matrix.Affine3F32;
-import org.lidiuma.math.matrix.Matrices;
 import org.lidiuma.math.matrix.Matrix3F32;
 import org.lidiuma.math_benchmark.base.matrix.BenchData;
 import org.openjdk.jmh.annotations.*;
 import org.openjdk.jmh.infra.Blackhole;
 import java.util.concurrent.TimeUnit;
 import java.util.random.RandomGeneratorFactory;
-import static org.lidiuma.math.matrix.Matrices.*;
+import static org.lidiuma.math.matrix.Matrices.inverse;
+import static org.lidiuma.math.matrix.Matrices.multiply;
 import static org.lidiuma.math.rotation.Rotations.fromAxisAngle;
 import static org.lidiuma.math_benchmark.BenchmarkMain.consume;
 
@@ -49,35 +49,35 @@ public class MatrixBench {
 		data = BenchData.random();
 		final var data1 = BenchData.random();
 		final var data2 = BenchData.random();
-		affine = fromTRS(data1.translation(), data1.quat(), data1.scale());
-		affine2 = fromTRS(data2.translation(), data2.quat(), data2.scale());
+		affine = Affine3F32.of(data1.translation(), data1.quat(), data1.scale());
+		affine2 = Affine3F32.of(data2.translation(), data2.quat(), data2.scale());
 		matrix = affine.matrix3();
 		matrix2 = affine2.matrix3();
 	}
 
 	@Benchmark
 	public void affineCreation(Blackhole hole) {
-		consume(hole, identityAffine3F32());
+		consume(hole, Affine3F32.IDENTITY);
 	}
 
 	/// Common case for TRS creation.
 	@Benchmark
 	public void TRS(Blackhole hole) {
-		consume(hole, fromTRS(data.translation(), data.quat(), data.scale()));
+		consume(hole, Affine3F32.of(data.translation(), data.quat(), data.scale()));
 	}
 
 	/// Creating the TRS from Affine instead of using the Quaternion.
 	@Benchmark
 	public void explicitTRS(Blackhole hole) {
-		consume(hole, Matrices.fromTRS(data.translation(), fromRotation(fromAxisAngle(data.axisAngle().axis(), data.axisAngle().angle())), data.scale()));
+		consume(hole, Affine3F32.of(data.translation(), fromAxisAngle(data.axisAngle().axis(), data.axisAngle().angle()), data.scale()));
 	}
 
 	/// Create the TRS from Affine using expensive multiplication.
 	@Benchmark
 	public void heavyTRS(Blackhole hole) {
-		final var translation = fromTranslation(data.scale());
-		final var rotation = fromRotation(fromAxisAngle(data.axisAngle().axis(), data.axisAngle().angle()));
-		final var scale = fromScale(data.scale());
+		final var translation = Affine3F32.fromTranslation(data.scale());
+		final var rotation = Affine3F32.fromRotation(fromAxisAngle(data.axisAngle().axis(), data.axisAngle().angle()));
+		final var scale = Affine3F32.fromScale(data.scale());
 		consume(hole, multiply(translation, multiply(rotation, scale)));
 	}
 
@@ -89,13 +89,13 @@ public class MatrixBench {
 
 	/// Checks the speed of a Matrix3 * Matrix3.
 	@Benchmark
-	public void multiplyMat3(Blackhole hole) {
+	public void mat3Multiply(Blackhole hole) {
 		consume(hole, multiply(matrix, matrix2));
 	}
 
 	/// Checks the speed of an Affine3 * Affine3.
 	@Benchmark
-	public void multiplyAffine(Blackhole hole) {
+	public void affineMultiply(Blackhole hole) {
 		consume(hole, multiply(affine, affine2));
 	}
 
@@ -110,7 +110,17 @@ public class MatrixBench {
 	public void mat3Transform(Blackhole hole) {
 		consume(hole, multiply(matrix, data.pos()));
 	}
-	
+
+	@Benchmark
+	public void affineInverse(Blackhole hole) {
+		consume(hole, inverse(affine));
+	}
+
+	@Benchmark
+	public void mat3Inverse(Blackhole hole) {
+		consume(hole, inverse(matrix));
+	}
+
 	@Benchmark
 	@OperationsPerInvocation(100)
 	public Affine3F32[] boneAnimation(AnimationContainer container) {

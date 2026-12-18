@@ -21,7 +21,6 @@ import org.lidiuma.math.matrix.Matrices;
 import org.lidiuma.math.rotation.QuaternionF32;
 import org.lidiuma.math.vector.Vec3F32;
 import java.util.random.RandomGenerator;
-import static org.lidiuma.math.matrix.Matrices.fromTRS;
 import static org.lidiuma.math.matrix.Matrices.inverse;
 import static org.lidiuma.math.rotation.Rotations.nlerp;
 import static org.lidiuma.math.rotation.Rotations.normalize;
@@ -62,7 +61,7 @@ public value class BoneAnimation {
 			rotationEnd[i] = normalize(new QuaternionF32((float)generator.nextGaussian(), (float)generator.nextGaussian(), (float)generator.nextGaussian(), (float)generator.nextGaussian()));
 			scaleEnd[i] = multiply(oneVec3F32(), (float)generator.nextGaussian());
 
-			inverseMatrices[i] = inverse(fromTRS(translationStart[i], rotationStart[i], scaleStart[i]));
+			inverseMatrices[i] = inverse(Affine3F32.of(translationStart[i], rotationStart[i], scaleStart[i]));
 		}
 		for(int i = 0;i<count;i++) {
 			factors[i] = generator.nextFloat();
@@ -76,7 +75,7 @@ public value class BoneAnimation {
 			Vec3F32 translation = lerp(translationStart[i], translationEnd[i], t);
 			QuaternionF32 rotation = nlerp(rotationStart[i], rotationEnd[i], t);
 			Vec3F32 scale = lerp(scaleStart[i], scaleEnd[i], t);
-			results[i] = Matrices.multiply(fromTRS(translation, rotation, scale), inverseMatrices[i]); // TODO use fast matrix3 * matrix3 + translation version
+			results[i] = Matrices.multiply(Affine3F32.of(translation, rotation, scale), inverseMatrices[i]); // TODO use fast matrix3 * matrix3 + translation version
 		}
 		return results;
 	}
