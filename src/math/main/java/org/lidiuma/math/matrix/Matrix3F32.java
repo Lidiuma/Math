@@ -163,7 +163,7 @@ public value record Matrix3F32(
 
         @Override
         @AliasExclude
-        public Matrix3F32 of(Float m00, Float m01, Float m02, 
+        public Matrix3F32 of(Float m00, Float m01, Float m02,
                              Float m10, Float m11, Float m12,
                              Float m20, Float m21, Float m22) {
             return new Matrix3F32(

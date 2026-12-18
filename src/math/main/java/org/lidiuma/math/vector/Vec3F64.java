@@ -37,6 +37,9 @@ public value record Vec3F64(
 
     @FieldAlias(outputClass = VECTOR_OUT)
     public static final Ops OPS = new Ops();
+    public static final int BYTES = Double.BYTES * 3;
+    public static final Vec3F64 ZERO = new Vec3F64(0d, 0d, 0d);
+    public static final Vec3F64 ONE = new Vec3F64(1d, 1d, 1d);
 
     /// A constructor creating a specialized vector from a generic tuple.
     @AliasExclude // This method can be a performance sink if used inappropriately, so I exclude it from the alias.
