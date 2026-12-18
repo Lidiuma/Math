@@ -47,15 +47,6 @@ public value record Matrix3F32(
         );
     }
 
-    @AliasExclude
-    public Matrix3F32(Affine3F32 affine) {
-        this(
-                affine.m00(), affine.m01(), affine.m02(),
-                affine.m10(), affine.m11(), affine.m12(),
-                affine.m20(), affine.m21(), affine.m22()
-        );
-    }
-
     public static final value class Ops implements Matrix3Ops<Matrix3F32, Vec3F32, Float> {
 
         private Ops() {}
@@ -204,20 +195,44 @@ public value record Matrix3F32(
             );
         }
 
+        private Matrix3F32 columns(Vec3F32 column0, Vec3F32 column1, Vec3F32 column2) {
+            return new Matrix3F32(
+                    column0.x(), column1.x(), column2.x(),
+                    column0.y(), column1.y(), column2.y(),
+                    column0.z(), column1.z(), column2.z()
+            );
+        }
+
+        private Vec3F32 mulCol0(Matrix3F32 op1, float op2M00, float op2M10, float op2M20) {
+            return new Vec3F32(
+                    fma(op1.m00, op2M00, fma(op1.m01, op2M10, op1.m02 * op2M20)),
+                    fma(op1.m10, op2M00, fma(op1.m11, op2M10, op1.m12 * op2M20)),
+                    fma(op1.m20, op2M00, fma(op1.m21, op2M10, op1.m22 * op2M20))
+            );
+        }
+
+        private Vec3F32 mulCol1(Matrix3F32 op1, float op2M01, float op2M11, float op2M21) {
+            return new Vec3F32(
+                    fma(op1.m00, op2M01, fma(op1.m01, op2M11, op1.m02 * op2M21)),
+                    fma(op1.m10, op2M01, fma(op1.m11, op2M11, op1.m12 * op2M21)),
+                    fma(op1.m20, op2M01, fma(op1.m21, op2M11, op1.m22 * op2M21))
+            );
+        }
+
+        private Vec3F32 mulCol2(Matrix3F32 op1, float op2M02, float op2M12, float op2M22) {
+            return new Vec3F32(
+                    fma(op1.m00, op2M02, fma(op1.m01, op2M12, op1.m02 * op2M22)),
+                    fma(op1.m10, op2M02, fma(op1.m11, op2M12, op1.m12 * op2M22)),
+                    fma(op1.m20, op2M02, fma(op1.m21, op2M12, op1.m22 * op2M22))
+            );
+        }
+
         @Override
         public Matrix3F32 multiply(Matrix3F32 op1, Matrix3F32 op2) {
-            return new Matrix3F32(
-                    fma(op1.m00(), op2.m00(), fma(op1.m01(), op2.m10(), op1.m02() * op2.m20())),
-                    fma(op1.m00(), op2.m01(), fma(op1.m01(), op2.m11(), op1.m02() * op2.m21())),
-                    fma(op1.m00(), op2.m02(), fma(op1.m01(), op2.m12(), op1.m02() * op2.m22())),
-
-                    fma(op1.m10(), op2.m00(), fma(op1.m11(), op2.m10(), op1.m12() * op2.m20())),
-                    fma(op1.m10(), op2.m01(), fma(op1.m11(), op2.m11(), op1.m12() * op2.m21())),
-                    fma(op1.m10(), op2.m02(), fma(op1.m11(), op2.m12(), op1.m12() * op2.m22())),
-
-                    fma(op1.m20(), op2.m00(), fma(op1.m21(), op2.m10(), op1.m22() * op2.m20())),
-                    fma(op1.m20(), op2.m01(), fma(op1.m21(), op2.m11(), op1.m22() * op2.m21())),
-                    fma(op1.m20(), op2.m02(), fma(op1.m21(), op2.m12(), op1.m22() * op2.m22()))
+            return columns(
+                    mulCol0(op1, op2.m00, op2.m10, op2.m20),
+                    mulCol1(op1, op2.m01, op2.m11, op2.m21),
+                    mulCol2(op1, op2.m02, op2.m12, op2.m22)
             );
         }
 
