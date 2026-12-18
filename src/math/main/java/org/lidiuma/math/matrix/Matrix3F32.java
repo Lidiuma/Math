@@ -134,6 +134,33 @@ public value record Matrix3F32(
             );
         }
 
+        private static Vec3F32 invCol0(float m10, float m11, float m12,
+                                       float m20, float m21, float m22) {
+            return new Vec3F32(
+                    fma(m11, m22, -m12 * m21),
+                    fma(m12, m20, -m10 * m22),
+                    fma(m10, m21, -m11 * m20)
+            );
+        }
+
+        private static Vec3F32 invCol1(float m00, float m01, float m02,
+                                       float m20, float m21, float m22) {
+            return new Vec3F32(
+                    fma(m02, m21, -m01 * m22),
+                    fma(m00, m22, -m02 * m20),
+                    fma(m01, m20, -m00 * m21)
+            );
+        }
+
+        private static Vec3F32 invCol2(float m00, float m01, float m02,
+                                       float m10, float m11, float m12) {
+            return new Vec3F32(
+                    fma(m01, m12, -m02 * m11),
+                    fma(m02, m10, -m00 * m12),
+                    fma(m00, m11, -m01 * m10)
+            );
+        }
+
         @Override
         @AliasExclude
         public Matrix3F32 of(Float m00, Float m01, Float m02, 
@@ -221,27 +248,15 @@ public value record Matrix3F32(
 
         @Override
         public Matrix3F32 inverse(Matrix3F32 matrix) throws ArithmeticException {
+
             final float det = determinant(matrix);
             if (det == 0f) throw new ArithmeticException("The matrix cannot be inverted since singular.");
 
-            final float inv = 1f / det;
-            final float m00 = fma(matrix.m11, matrix.m22, -matrix.m12 * matrix.m21) * inv;
-            final float m01 = fma(matrix.m02, matrix.m21, -matrix.m01 * matrix.m22) * inv;
-            final float m02 = fma(matrix.m01, matrix.m12, -matrix.m02 * matrix.m11) * inv;
-
-            final float m10 = fma(matrix.m12, matrix.m20, -matrix.m10 * matrix.m22) * inv;
-            final float m11 = fma(matrix.m00, matrix.m22, -matrix.m02 * matrix.m20) * inv;
-            final float m12 = fma(matrix.m02, matrix.m10, -matrix.m00 * matrix.m12) * inv;
-
-            final float m20 = fma(matrix.m10, matrix.m21, -matrix.m11 * matrix.m20) * inv;
-            final float m21 = fma(matrix.m01, matrix.m20, -matrix.m00 * matrix.m21) * inv;
-            final float m22 = fma(matrix.m00, matrix.m11, -matrix.m01 * matrix.m10) * inv;
-
-            return new Matrix3F32(
-                    m00, m01, m02,
-                    m10, m11, m12,
-                    m20, m21, m22
-            );
+            return multiply(Matrix3F32.fromColumns(
+                    invCol0(matrix.m10, matrix.m11, matrix.m12, matrix.m20, matrix.m21, matrix.m22),
+                    invCol1(matrix.m00, matrix.m01, matrix.m02, matrix.m20, matrix.m21, matrix.m22),
+                    invCol2(matrix.m00, matrix.m01, matrix.m02, matrix.m10, matrix.m11, matrix.m12)
+            ), 1f / det);
         }
 
         @Override
