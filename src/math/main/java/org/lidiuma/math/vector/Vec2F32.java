@@ -36,6 +36,9 @@ public value record Vec2F32(
 
     @FieldAlias(outputClass = VECTOR_OUT)
     public static final Ops OPS = new Ops();
+    public static final int BYTES = Float.BYTES * 2;
+    public static final Vec2F32 ZERO = new Vec2F32(0f, 0f);
+    public static final Vec2F32 ONE = new Vec2F32(1f, 1f);
 
     /// A constructor creating a specialized vector from a generic tuple.
     @AliasExclude // This method can be a performance sink if used inappropriately, so I exclude it from the alias.
@@ -56,13 +59,13 @@ public value record Vec2F32(
         @Override
         @NamedAlias(methodName = ZERO_FACTORY + UPPER_VEC2_FACTORY + F32)
         public Vec2F32 zero() {
-            return of(0f, 0f);
+            return ZERO;
         }
 
         @Override
         @NamedAlias(methodName = ONE_FACTORY + UPPER_VEC2_FACTORY + F32)
         public Vec2F32 one() {
-            return of(1f, 1f);
+            return ONE;
         }
 
         @Override
