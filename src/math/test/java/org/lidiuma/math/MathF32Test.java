@@ -20,6 +20,8 @@ import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
 import org.lidiuma.math.matrix.Matrices;
+import org.lidiuma.math.matrix.Matrix2F32;
+import org.lidiuma.math.matrix.Matrix3F32;
 import org.lidiuma.math.rotation.AngleF32;
 import org.lidiuma.math.rotation.Rotations;
 import org.lidiuma.math.vector.Vec3F32;
@@ -37,7 +39,7 @@ public value class MathF32Test {
     void rotation2D() {
 
         final var start = Vectors.vec2(10f, 10f);
-        final var rot180 = Matrices.fromRotation(DEG_180);
+        final var rot180 = Matrix2F32.fromRotation(DEG_180);
 
         final var halfRotation = Matrices.multiply(rot180, start);
         final var fullRotation = Matrices.multiply(rot180, halfRotation);
@@ -52,9 +54,9 @@ public value class MathF32Test {
 
         // I could rotate the vector directly with the quaternion, but I convert it to a matrix to have a wider testing area.
         final var start = Vectors.vec3(10f, 10f, 10f);
-        final var rotX180 = Matrices.fromRotation(Rotations.fromAxisAngle(X_AXIS, DEG_180));
-        final var rotY180 = Matrices.fromRotation(Rotations.fromAxisAngle(Y_AXIS, DEG_180));
-        final var rotZ180 = Matrices.fromRotation(Rotations.fromAxisAngle(Z_AXIS, DEG_180));
+        final var rotX180 = Matrix3F32.fromRotation(Rotations.fromAxisAngle(X_AXIS, DEG_180));
+        final var rotY180 = Matrix3F32.fromRotation(Rotations.fromAxisAngle(Y_AXIS, DEG_180));
+        final var rotZ180 = Matrix3F32.fromRotation(Rotations.fromAxisAngle(Z_AXIS, DEG_180));
 
         final var halfX = Matrices.multiply(rotX180, start);
         final var halfY = Matrices.multiply(rotY180, start);
