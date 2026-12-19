@@ -26,24 +26,13 @@ import org.lidiuma.math.vector.Vec3F64;
 import static java.lang.Math.fma;
 import static org.lidiuma.math.internal.AnnotationConst.MATRIX_OUT;
 
-public value record Affine3F64(
-        Matrix3F64 matrix3,
-        Vec3F64 translation
-) implements Affine3<Double> {
+public value record Affine3F64(Matrix3F64 matrix3, Vec3F64 translation) implements Affine3<Double> {
 
     @FieldAlias(outputClass = MATRIX_OUT)
     public static final Ops OPS = new Ops();
-    public static int BYTES = Matrix3F64.BYTES + Vec3F64.BYTES;
-    public static final Affine3F64 ZERO = new Affine3F64(
-            0d, 0d, 0d, 0d,
-            0d, 0d, 0d, 0d,
-            0d, 0d, 0d, 0d
-    );
-    public static final Affine3F64 ONE = new Affine3F64(
-            1d, 1d, 1d, 1d,
-            1d, 1d, 1d, 1d,
-            1d, 1d, 1d, 1d
-    );
+    public static final int BYTES = Matrix3F64.BYTES + Vec3F64.BYTES;
+    public static final Affine3F64 ZERO = new Affine3F64(Matrix3F64.ZERO, Vec3F64.ZERO);
+    public static final Affine3F64 ONE = new Affine3F64(Matrix3F64.ONE, Vec3F64.ONE);
     public static final Affine3F64 IDENTITY = new Affine3F64(Matrix3F64.IDENTITY, Vec3F64.ZERO);
 
     /// A constructor creating a specialized affine-matrix from a generic affine-matrix.
@@ -390,6 +379,7 @@ public value record Affine3F64(
         }
 
         @Override
+        @AliasExclude
         public VectorOps<Vec3F64, Double> vectorOps() {
             return Vec3F64.OPS;
         }
