@@ -21,8 +21,7 @@ import rife.bld.operations.JavacOptions;
 import java.util.List;
 import static org.lidiuma.math.Math.GROUP_ID;
 import static org.lidiuma.math.Math.MATH;
-import static rife.bld.dependencies.Repository.MAVEN_CENTRAL;
-import static rife.bld.dependencies.Repository.RIFE2_RELEASES;
+import static rife.bld.dependencies.Repository.*;
 import static rife.bld.dependencies.Scope.compile;
 
 public final class BenchmarkBuild extends MathModule {
@@ -35,7 +34,7 @@ public final class BenchmarkBuild extends MathModule {
         pkg = GROUP_ID + "." + name();
         mainClass = GROUP_ID + "." + name.replace("-", "_") + ".BenchmarkMain";
         downloadSources = true;
-        repositories = List.of(MAVEN_CENTRAL, RIFE2_RELEASES);
+        repositories = List.of(MAVEN_CENTRAL, CENTRAL_SNAPSHOTS, RIFE2_RELEASES);
         version = version(0, 2, 0);
         javaRelease = 28;
         assignModuleDirectories("benchmark");
@@ -44,6 +43,7 @@ public final class BenchmarkBuild extends MathModule {
         final String mathJar = workDirectory().toPath().relativize(MATH.buildDistDirectory().toPath()).toString();
         scope(compile)
                 .include(local(mathJar))
+                .include(module("org.joml:joml2-records:1.0.0-SNAPSHOT"))
                 .include(dependency("org.jspecify", "jspecify", version(1, 0, 0)))
                 .include(dependency("org.openjdk.jmh", "jmh-core", JMH_VERSION))
                 .include(dependency("org.openjdk.jmh", "jmh-generator-annprocess", JMH_VERSION));

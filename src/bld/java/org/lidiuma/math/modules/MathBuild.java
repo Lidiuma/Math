@@ -43,6 +43,7 @@ public final class MathBuild extends MathModule {
         includeDependencies();
 
         compileOperation().compileOptions().enablePreview();
+//        commonBuildOption(compileOperation().compileOptions());
         addCodeGenerator();
 
         Util.addAttributesToJar(jarOperation(), version());
@@ -50,6 +51,15 @@ public final class MathBuild extends MathModule {
 
         publishCentralConfiguration(this, false);
         modifyJavadocOperations();
+    }
+
+    @SuppressWarnings("unused") // I need this for test using @LooselyConsistent and @NullRestricted.
+    private void commonBuildOption(JavacOptions options) {
+        options.target(28);
+        options.source(28);
+        options.enablePreview();
+        options.add("--add-exports=java.base/jdk.internal.value=" + module);
+        options.add("--add-exports=java.base/jdk.internal.vm.annotation=" + module);
     }
 
     private void includeDependencies() {

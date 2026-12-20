@@ -75,7 +75,7 @@ public class MatrixBench {
 	/// Create the TRS from Affine using expensive multiplication.
 	@Benchmark
 	public void heavyTRS(Blackhole hole) {
-		final var translation = Affine3F32.fromTranslation(data.scale());
+		final var translation = Affine3F32.fromTranslation(data.translation());
 		final var rotation = Affine3F32.fromRotation(fromAxisAngle(data.axisAngle().axis(), data.axisAngle().angle()));
 		final var scale = Affine3F32.fromScale(data.scale());
 		consume(hole, multiply(translation, multiply(rotation, scale)));
